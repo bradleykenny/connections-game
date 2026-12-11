@@ -1,26 +1,25 @@
+import type { SolvedGroup } from "@/hooks/usePuzzle";
 import { cn } from "@/utils/css";
 
-interface Props {
-  isGuessed?: boolean;
-  title: string;
-  values: string[];
-}
+const TIER_STYLES = [
+  "bg-group-1 text-group-1-on",
+  "bg-group-2 text-group-2-on",
+  "bg-group-3 text-group-3-on",
+  "bg-group-4 text-group-4-on",
+];
 
-export default function GameSquare(props: Props) {
-  const { isGuessed, title, values } = props;
-
-  const value = values.join(", ");
-
+// A solved (or, after a loss, revealed) group: full board width, coloured by
+// its difficulty tier.
+export default function GameTile({ category, words, tier }: SolvedGroup) {
   return (
     <div
       className={cn(
-        "bg-primary-200 ring-primary-300 text-primary-900 hover:bg-primary-300 hover:ring-primary-400 col-span-4 flex h-24 cursor-pointer flex-col items-center justify-center rounded bg-gradient-to-br text-center ring-2 sm:min-w-[27rem]",
-        isGuessed &&
-          "bg-success-200 ring-success-300 text-success-900 hover:bg-success-300 hover:ring-success-400 cursor-not-allowed",
+        "animate-reveal col-span-4 flex h-16 flex-col items-center justify-center rounded-s px-m text-center sm:h-20",
+        TIER_STYLES[tier] ?? TIER_STYLES[0],
       )}
     >
-      <h2 className="font-bold">{title}</h2>
-      <p className="text-success-700 text-wrap">{value}</p>
+      <h2 className="text-s font-heavy sm:text-m">{category}</h2>
+      <p className="text-xs sm:text-s">{words.join(", ")}</p>
     </div>
   );
 }

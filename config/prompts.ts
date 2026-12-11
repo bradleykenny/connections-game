@@ -1,6 +1,6 @@
-import { ChatCompletionMessageParam } from "ai/prompts";
+import type { ModelMessage } from "ai";
 
-const PUZZLE_GENERATION: ChatCompletionMessageParam = {
+const PUZZLE_GENERATION: ModelMessage = {
   role: "system",
   content: `Create an array that outputs a sample puzzle that follows the following rules:
 
@@ -23,7 +23,7 @@ The answers should use Australian English and exactly one group should attempt t
 None of the words should be repeated. All strings in the array should be one word. These categories may also involve wordplay, palindromes, or homophones to increase levels of difficulty.`,
 };
 
-const PUZZLE_ROLE: ChatCompletionMessageParam = {
+const PUZZLE_ROLE: ModelMessage = {
   role: "system",
   content: `
 You are a helpful assistant ready to help users create games.
@@ -32,7 +32,7 @@ You should be as helpful as possible and come up with creative solutions to game
 `,
 };
 
-const PUZZLE_GENERATION_TWO: ChatCompletionMessageParam = {
+const PUZZLE_GENERATION_TWO: ModelMessage = {
   role: "user",
   content: `
 I am creating a game that requires users to correctly guess four groups of four words that are related to one another. I need your help creating the puzzles for this. 
@@ -47,7 +47,7 @@ I don't need the code, just output the question set. Only return it as an object
 `,
 };
 
-const PUZZLE_GENERATION_THREE: ChatCompletionMessageParam = {
+const PUZZLE_GENERATION_THREE: ModelMessage = {
   role: "user",
   content: `
 You are now a puzzle creator a a game where users are expected to categorise words into four groups of four. Each of the words in each category should be related to one another in some way. 

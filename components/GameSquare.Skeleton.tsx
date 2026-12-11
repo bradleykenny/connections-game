@@ -1,8 +1,8 @@
 export default function GameSquareSkeleton() {
   return (
     <div
-      className="bg-primary-200 flex h-24 w-24 animate-pulse rounded"
-      key="TODO"
-    ></div>
+      aria-hidden
+      className="h-16 rounded-s bg-tile motion-safe:animate-pulse sm:h-20"
+    />
   );
 }
