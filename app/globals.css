@@ -143,11 +143,10 @@
   --icon-stroke-width: 2;
 }
 
+/* Dark keeps the light palette's peach (color-1) and brown (color-2) so the
+ * wordmark, solved groups, favicon and share image all match; only the
+ * neutrals flip. */
 .dark {
-  --color-1: #00c853;
-  --color-1-transparent: #00c85333;
-  --color-2: #07376b;
-  --color-2-transparent: #07376b33;
   --neutral-1: #000000;
   --neutral-1-transparent: #00000033;
   --neutral-2: #241f16;
