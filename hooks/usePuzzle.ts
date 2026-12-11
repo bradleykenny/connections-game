@@ -1,118 +1,144 @@
-import { getPuzzle } from "@/actions/puzzle";
 import { MAX_NUMBER_OF_GUESSES, PUZZLE_ROW_LENGTH } from "@/config/consts";
-import { DateTime } from "luxon";
-import { useEffect, useMemo, useState } from "react";
+import useFlashMessage from "@/hooks/useFlashMessage";
+import usePuzzleData from "@/hooks/usePuzzleData";
+import useSelection from "@/hooks/useSelection";
+import useShuffledList from "@/hooks/useShuffledList";
+import { checkGuess, guessKey, toTiles } from "@/utils/puzzle";
+import { useMemo, useState } from "react";
 
-interface PuzzleMap {
-  [key: string]: string[];
+export type GameStatus = "LOADING" | "ERROR" | "PLAYING" | "WON" | "LOST";
+
+export interface SolvedGroup {
+  category: string;
+  words: string[];
+  /** 0 (easiest) to 3 (hardest): the order the puzzle lists its groups in. */
+  tier: number;
 }
 
-type GameState = "IN_PROGRESS" | "LOST" | "WON";
-
+/** The game rules, built from the smaller hooks for each piece of state. */
 const usePuzzle = () => {
-  const [puzzle, setPuzzle] = useState<PuzzleMap>({});
-  const [guessedKeys, setGuessedKeys] = useState<string[]>([]);
-  const [selectedItems, setSelectedItems] = useState<string[]>([]);
-  const [showToast, setShowToast] = useState(false);
-  const [guesses, setGuesses] = useState(MAX_NUMBER_OF_GUESSES);
+  const { puzzle, loadFailed } = usePuzzleData();
+  const tiles = useMemo(() => (puzzle ? toTiles(puzzle) : []), [puzzle]);
+  const { order, reshuffle } = useShuffledList(tiles);
+  const selection = useSelection<string>(PUZZLE_ROW_LENGTH);
+  const { message, show: showMessage } = useFlashMessage();
 
-  const [gameState, setGameState] = useState<GameState>("IN_PROGRESS");
-
-  useEffect(() => {
-    const fetchData = async () => {
-      const { locale } = DateTime.now();
-      const puzzleData = await getPuzzle(locale);
-
-      setPuzzle(puzzleData);
-    };
-
-    fetchData();
-  }, []);
-
-  const addToSelectedItems = (value: string) => {
-    if (selectedItems.includes(value)) {
-      const filteredItems = selectedItems.filter((item) => item !== value);
-      setSelectedItems(filteredItems);
-      return;
-    }
-
-    if (selectedItems.length >= PUZZLE_ROW_LENGTH) {
-      return;
-    }
-
-    const newSelectedItems = [value, ...selectedItems];
-    setSelectedItems(newSelectedItems);
-  };
-
-  const resetSelections = () => {
-    setSelectedItems([]);
-  };
-
-  const puzzleKeys = Object.keys(puzzle);
-
-  const validatePuzzleAnswers = (attempt: string[]) => {
-    if (attempt.length !== PUZZLE_ROW_LENGTH) {
-      return false;
-    }
-
-    const isValid = puzzleKeys.some((key) => {
-      const relatedAnswers = [];
-
-      attempt.some((val) => {
-        const column = puzzle[key];
-        if (!column.includes(val)) {
-          return false;
-        }
-
-        relatedAnswers.push(val);
-      });
-
-      if (relatedAnswers.length === PUZZLE_ROW_LENGTH) {
-        setGuessedKeys([...guessedKeys, key]);
-        setSelectedItems([]);
-        return true;
-      }
-
-      return false;
-    });
-
-    if (!isValid) {
-      setGuesses(guesses - 1);
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 2000);
-    }
-
-    return isValid;
-  };
-
-  const flattenedPuzzle = puzzleKeys
-    .filter((key) => !guessedKeys.includes(key))
-    .flatMap((key) => puzzle[key]);
-
-  const guessedPuzzles = guessedKeys.map((key) => ({ [key]: puzzle[key] }));
-
-  const shuffle = (array: string[]) => {
-    for (let i = array.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [array[i], array[j]] = [array[j], array[i]];
-    }
-    return array;
-  };
-
-  const shuffledPuzzle: string[] = useMemo(
-    () => shuffle(flattenedPuzzle),
-    [puzzle, guessedKeys],
+  const [solvedCategories, setSolvedCategories] = useState<string[]>([]);
+  // Tiles removed from the board by a correct guess.
+  const [solvedTileIds, setSolvedTileIds] = useState<Set<string>>(new Set());
+  // True from a wrong guess until the selected tiles finish shaking or the
+  // selection changes.
+  const [isShaking, setIsShaking] = useState(false);
+  const [mistakesRemaining, setMistakesRemaining] = useState(
+    MAX_NUMBER_OF_GUESSES,
+  );
+  const [previousGuesses, setPreviousGuesses] = useState<Set<string>>(
+    new Set(),
   );
 
+  const categories = useMemo(
+    () => (puzzle ? Object.keys(puzzle) : []),
+    [puzzle],
+  );
+  const { selected } = selection;
+
+  const status: GameStatus = loadFailed
+    ? "ERROR"
+    : !puzzle
+      ? "LOADING"
+      : mistakesRemaining === 0
+        ? "LOST"
+        : solvedCategories.length === categories.length
+          ? "WON"
+          : "PLAYING";
+
+  const isOver = status === "WON" || status === "LOST";
+
+  // Once the game is lost, reveal the groups that were not found, easiest first.
+  const visibleCategories =
+    status === "LOST"
+      ? [
+          ...solvedCategories,
+          ...categories.filter((c) => !solvedCategories.includes(c)),
+        ]
+      : solvedCategories;
+
+  const solvedGroups: SolvedGroup[] = puzzle
+    ? visibleCategories.map((category) => ({
+        category,
+        words: puzzle[category],
+        tier: categories.indexOf(category),
+      }))
+    : [];
+
+  const remainingTiles =
+    status === "LOST"
+      ? []
+      : order.filter((tile) => !solvedTileIds.has(tile.id));
+
+  const toggleTile = (id: string) => {
+    if (isOver) return;
+    setIsShaking(false);
+    selection.toggle(id);
+  };
+
+  const deselectAll = () => {
+    setIsShaking(false);
+    selection.clear();
+  };
+
+  const stopShaking = () => setIsShaking(false);
+
+  const submitGuess = () => {
+    if (!puzzle || isOver || selected.length !== PUZZLE_ROW_LENGTH) return;
+
+    const words = selected.map(
+      (id) => tiles.find((tile) => tile.id === id)?.word ?? "",
+    );
+
+    const key = guessKey(words);
+    if (previousGuesses.has(key)) {
+      showMessage("Already guessed");
+      return;
+    }
+    setPreviousGuesses(new Set(previousGuesses).add(key));
+
+    const unsolved = categories.filter((c) => !solvedCategories.includes(c));
+    const { match, closest } = checkGuess(puzzle, unsolved, words);
+
+    if (match) {
+      setSolvedCategories([...solvedCategories, match]);
+      setSolvedTileIds(new Set(Array.from(solvedTileIds).concat(selected)));
+      selection.clear();
+      return;
+    }
+
+    const remaining = mistakesRemaining - 1;
+    setMistakesRemaining(remaining);
+
+    if (remaining === 0) {
+      selection.clear();
+      return;
+    }
+
+    setIsShaking(true);
+    showMessage(closest === PUZZLE_ROW_LENGTH - 1 ? "One away…" : "Not quite");
+  };
+
   return {
-    shuffledPuzzle,
-    guessedPuzzles,
-    validatePuzzleAnswers,
-    selectedItems,
-    addToSelectedItems,
-    resetSelections,
-    showToast,
-    guesses,
+    status,
+    remainingTiles,
+    solvedGroups,
+    selected,
+    isShaking,
+    stopShaking,
+    mistakesRemaining,
+    mistakesMade: MAX_NUMBER_OF_GUESSES - mistakesRemaining,
+    message,
+    toggleTile,
+    deselectAll,
+    shuffleWords: reshuffle,
+    submitGuess,
   };
 };
 

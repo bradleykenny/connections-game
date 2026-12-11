@@ -2,24 +2,222 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Photo Sharing V2 theme, shared with shared-photo-app and gym-workout-plan
+ * (see their GUI.md and gui/themes/photo-sharing-v2.md).
+ * These are the owning definitions; components consume the named tokens
+ * through tailwind.config.ts. The app is light-only; dark values apply under
+ * `.dark` on <html>.
+ */
 :root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
+  /* Palette, neutrals and status */
+  --color-none: transparent;
+  --color-1: #f7c08e;
+  --color-1-transparent: #f7c08e33;
+  --color-2: #705138;
+  --color-2-transparent: #70513833;
+  --neutral-1: #ffffff;
+  --neutral-1-transparent: #ffffff33;
+  --neutral-2: #fbfbfa;
+  --neutral-2-transparent: #fbfbfa33;
+  --neutral-3: #f5f4f1;
+  --neutral-3-transparent: #f5f4f133;
+  --neutral-4: #e9e6e0;
+  --neutral-4-transparent: #e9e6e033;
+  --neutral-5: #d2ccc0;
+  --neutral-5-transparent: #d2ccc033;
+  --neutral-6: #a6a094;
+  --neutral-6-transparent: #a6a09433;
+  --neutral-7: #837d72;
+  --neutral-7-transparent: #837d7233;
+  --neutral-8: #59544a;
+  --neutral-8-transparent: #59544a33;
+  --neutral-9: #373228;
+  --neutral-9-transparent: #37322833;
+  --neutral-10: #000000;
+  --neutral-10-transparent: #00000033;
+  --success: #00c853;
+  --success-transparent: #00c85333;
+  --warning: #ffea00;
+  --warning-transparent: #ffea0033;
+  --error: #fc032d;
+  --error-transparent: #fc032d33;
+
+  /*
+   * Resolved roles. Same local choice as gym-workout-plan: text on color-1
+   * uses neutral-10, because the spec's neutral-1 on peach is unreadable.
+   */
+  --on-primary: var(--neutral-10);
+  --popup-surface: var(--neutral-1);
+  --focus-ring: var(--color-1);
+
+  /*
+   * Game roles. The theme has two palette colors, so the four difficulty
+   * tiers step from light to dark through palette and neutral tokens
+   * (easiest first). Word tiles use the field surface (neutral-3).
+   */
+  --tile: var(--neutral-3);
+  --tile-hover: var(--neutral-4);
+  --tile-selected: var(--neutral-9);
+  --on-tile-selected: var(--neutral-1);
+  --group-1: var(--color-1-transparent);
+  --on-group-1: var(--neutral-10);
+  --group-2: var(--color-1);
+  --on-group-2: var(--on-primary);
+  --group-3: var(--neutral-5);
+  --on-group-3: var(--neutral-10);
+  --group-4: var(--color-2);
+  --on-group-4: var(--neutral-1);
+
+  /* Typography (Open Runde is loaded by next/font as --font-open-runde) */
+  --font-ui: var(--font-open-runde), -apple-system, BlinkMacSystemFont,
+    sans-serif;
+  --font-brand: var(--font-open-runde), -apple-system, BlinkMacSystemFont,
+    sans-serif;
+  --weight-ui-regular: 400;
+  --weight-ui-medium: 700;
+  --weight-ui-heavy: 800;
+
+  --tracking-xs: -0.02em;
+  --tracking-s: -0.01em;
+  --tracking-m: 0em;
+  --tracking-l: 0.01em;
+  --tracking-xl: 0.02em;
+
+  --size-xxs: 10px;
+  --line-xxs: 14px;
+  --letter-spacing-xxs: var(--tracking-xl);
+  --size-xs: 12px;
+  --line-xs: 16px;
+  --letter-spacing-xs: var(--tracking-l);
+  --size-s: 14px;
+  --line-s: 20px;
+  --letter-spacing-s: var(--tracking-l);
+  --size-m: 16px;
+  --line-m: 24px;
+  --letter-spacing-m: var(--tracking-m);
+  --size-l: 24px;
+  --line-l: 32px;
+  --letter-spacing-l: var(--tracking-s);
+  --size-xl: 36px;
+  --line-xl: 40px;
+  --letter-spacing-xl: var(--tracking-s);
+  --size-xxl: 48px;
+  --line-xxl: 52px;
+  --letter-spacing-xxl: var(--tracking-xs);
+
+  /* Spacing */
+  --space-zero: 0px;
+  --space-xxs: 4px;
+  --space-xs: 8px;
+  --space-s: 12px;
+  --space-m: 16px;
+  --space-l: 24px;
+  --space-xl: 32px;
+  --space-xxl: 48px;
+
+  /* Corners */
+  --radius-zero: 0px;
+  --radius-xs: 8px;
+  --radius-s: 16px;
+  --radius-m: 22px;
+  --radius-l: 28px;
+  --radius-xl: 40px;
+  --radius-full: 9999px;
+
+  /* Elevation (s and l are authored at 0% opacity) */
+  --shadow-none: none;
+  --shadow-s: 0px 2px 4px 0px #00000000;
+  --shadow-m: 0px 2px 6px 0px #0000000d, 0px 8px 24px 0px #00000013;
+  --shadow-l: 0px 16px 48px 0px #00000000;
+
+  /* Motion */
+  --motion-duration: 200ms;
+  --motion-easing: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-large-duration: 360ms;
+  --motion-large-easing: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-popup-scale: 0.96;
+  --motion-press-distance: 1px;
+
+  /* Icons follow the surrounding text weight (Lucide, outlined) */
+  --icon-stroke-width: 2;
 }
 
-body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
+/* Dark keeps the light palette's peach (color-1) and brown (color-2) so the
+ * wordmark, solved groups, favicon and share image all match; only the
+ * neutrals flip. */
+.dark {
+  --neutral-1: #000000;
+  --neutral-1-transparent: #00000033;
+  --neutral-2: #241f16;
+  --neutral-2-transparent: #241f1633;
+  --neutral-3: #2f2a21;
+  --neutral-3-transparent: #2f2a2133;
+  --neutral-4: #413c32;
+  --neutral-4-transparent: #413c3233;
+  --neutral-5: #5b564c;
+  --neutral-5-transparent: #5b564c33;
+  --neutral-6: #888277;
+  --neutral-6-transparent: #88827733;
+  --neutral-7: #b0aa9e;
+  --neutral-7-transparent: #b0aa9e33;
+  --neutral-8: #d4cec2;
+  --neutral-8-transparent: #d4cec233;
+  --neutral-9: #f5f4f1;
+  --neutral-9-transparent: #f5f4f133;
+  --neutral-10: #ffffff;
+  --neutral-10-transparent: #ffffff33;
+
+  --on-primary: var(--neutral-2);
+  --popup-surface: var(--neutral-2);
+  --on-group-4: var(--neutral-10);
+}
+
+@layer base {
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-neutral-1 text-m font-regular text-neutral-10;
+    text-wrap: pretty;
+  }
+  svg.lucide {
+    stroke-width: var(--icon-stroke-width);
+  }
 }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
+  /* Entrance for solved groups and messages, on the theme's Large curve */
+  .animate-reveal {
+    animation: reveal var(--motion-large-duration) var(--motion-large-easing)
+      both;
+  }
+  /* Wrong-guess feedback on the selected tiles */
+  .animate-shake {
+    animation: shake var(--motion-large-duration) var(--motion-easing);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .animate-reveal,
+    .animate-shake {
+      animation: none;
+    }
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(calc(var(--space-xs) * -1));
+  }
+  40%,
+  80% {
+    transform: translateX(var(--space-xs));
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: scale(var(--motion-popup-scale));
   }
 }

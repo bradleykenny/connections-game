@@ -1,28 +1,45 @@
 import { cn } from "@/utils/css";
 
 interface Props {
-  isSelected?: boolean;
-  isGuessed?: boolean;
   value: string;
-  addToSelectedItems: (value: string) => void;
+  isSelected: boolean;
+  isShaking?: boolean;
+  disabled?: boolean;
+  onToggle: () => void;
+  onShakeEnd?: () => void;
 }
 
-export default function GameSquare(props: Props) {
-  const { isSelected, isGuessed, value, addToSelectedItems } = props;
-
+// A word on the board. It behaves as a toggle button, so selection is
+// exposed with aria-pressed.
+export default function GameSquare({
+  value,
+  isSelected,
+  isShaking,
+  disabled,
+  onToggle,
+  onShakeEnd,
+}: Props) {
   return (
-    <div
+    <button
+      type="button"
+      aria-pressed={isSelected}
+      disabled={disabled}
+      onClick={onToggle}
+      onAnimationEnd={(event) => {
+        if (event.animationName === "shake") onShakeEnd?.();
+      }}
       className={cn(
-        "bg-primary-200 ring-primary-300 text-primary-900 hover:bg-primary-300 hover:ring-primary-400 flex aspect-square cursor-pointer items-center justify-center rounded bg-gradient-to-br text-center ring-2 sm:h-24 sm:w-24",
-        isSelected &&
-          "bg-secondary-200 ring-secondary-300 text-secondary-900 hover:bg-secondary-300 hover:ring-secondary-400",
-        isGuessed &&
-          "bg-success-200 ring-success-300 text-success-900 hover:bg-success-300 hover:ring-success-400",
+        "flex h-16 min-w-0 items-center justify-center rounded-s px-xxs text-center text-xs font-medium [overflow-wrap:anywhere] sm:h-20 sm:text-m",
+        "transition-[background-color,color,transform] motion-safe:active:translate-y-press",
+        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+        "disabled:cursor-default",
+        isShaking && "animate-shake",
+        isSelected
+          ? "bg-tile-selected text-tile-on-selected"
+          : "bg-tile text-neutral-10 enabled:hover:bg-tile-hover",
       )}
-      key="TODO"
-      onClick={() => addToSelectedItems(value)}
     >
       {value}
-    </div>
+    </button>
   );
 }
