@@ -1,8 +1,9 @@
 import { MAX_NUMBER_OF_GUESSES, PUZZLE_ROW_LENGTH } from "@/config/consts";
 import useFlashMessage from "@/hooks/useFlashMessage";
-import usePuzzleData, { type PuzzleMap } from "@/hooks/usePuzzleData";
+import usePuzzleData from "@/hooks/usePuzzleData";
 import useSelection from "@/hooks/useSelection";
 import useShuffledList from "@/hooks/useShuffledList";
+import { checkGuess, guessKey, toTiles } from "@/utils/puzzle";
 import { useMemo, useState } from "react";
 
 export type GameStatus = "LOADING" | "ERROR" | "PLAYING" | "WON" | "LOST";
@@ -13,30 +14,6 @@ export interface SolvedGroup {
   /** 0 (easiest) to 3 (hardest): the order the puzzle lists its groups in. */
   tier: number;
 }
-
-/** A word on the board. Ids keep tiles distinct if a word repeats. */
-export interface Tile {
-  id: string;
-  word: string;
-}
-
-const guessKey = (words: string[]) => [...words].sort().join("|");
-
-const toTiles = (puzzle: PuzzleMap): Tile[] =>
-  Object.entries(puzzle).flatMap(([category, words]) =>
-    words.map((word, i) => ({ id: `${category}:${i}`, word })),
-  );
-
-/** The category the words all belong to, and the most any category shares. */
-const checkGuess = (puzzle: PuzzleMap, unsolved: string[], words: string[]) => {
-  const inCategory = (category: string) =>
-    words.filter((word) => puzzle[category].includes(word)).length;
-
-  return {
-    match: unsolved.find((category) => inCategory(category) === words.length),
-    closest: Math.max(...unsolved.map(inCategory)),
-  };
-};
 
 /** The game rules, built from the smaller hooks for each piece of state. */
 const usePuzzle = () => {

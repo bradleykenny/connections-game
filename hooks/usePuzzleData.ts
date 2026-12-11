@@ -1,9 +1,7 @@
 import { getPuzzle } from "@/actions/puzzle";
+import type { PuzzleMap } from "@/utils/puzzle";
 import { DateTime } from "luxon";
 import { useEffect, useState } from "react";
-
-/** Category name → its four words, easiest category first. */
-export type PuzzleMap = Record<string, string[]>;
 
 /** Loads today's puzzle once. `puzzle` is null until it arrives. */
 const usePuzzleData = () => {
