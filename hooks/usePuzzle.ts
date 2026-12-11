@@ -1,11 +1,9 @@
-import { getPuzzle } from "@/actions/puzzle";
 import { MAX_NUMBER_OF_GUESSES, PUZZLE_ROW_LENGTH } from "@/config/consts";
-import { DateTime } from "luxon";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-
-interface PuzzleMap {
-  [category: string]: string[];
-}
+import useFlashMessage from "@/hooks/useFlashMessage";
+import usePuzzleData, { type PuzzleMap } from "@/hooks/usePuzzleData";
+import useSelection from "@/hooks/useSelection";
+import useShuffledList from "@/hooks/useShuffledList";
+import { useMemo, useState } from "react";
 
 export type GameStatus = "LOADING" | "ERROR" | "PLAYING" | "WON" | "LOST";
 
@@ -16,33 +14,41 @@ export interface SolvedGroup {
   tier: number;
 }
 
-const MESSAGE_DURATION_MS = 2000;
-
-const shuffle = <T>(items: T[]): T[] => {
-  const array = [...items];
-  for (let i = array.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [array[i], array[j]] = [array[j], array[i]];
-  }
-  return array;
-};
-
-const guessKey = (words: string[]) => [...words].sort().join("|");
-
 /** A word on the board. Ids keep tiles distinct if a word repeats. */
 export interface Tile {
   id: string;
   word: string;
 }
 
+const guessKey = (words: string[]) => [...words].sort().join("|");
+
+const toTiles = (puzzle: PuzzleMap): Tile[] =>
+  Object.entries(puzzle).flatMap(([category, words]) =>
+    words.map((word, i) => ({ id: `${category}:${i}`, word })),
+  );
+
+/** The category the words all belong to, and the most any category shares. */
+const checkGuess = (puzzle: PuzzleMap, unsolved: string[], words: string[]) => {
+  const inCategory = (category: string) =>
+    words.filter((word) => puzzle[category].includes(word)).length;
+
+  return {
+    match: unsolved.find((category) => inCategory(category) === words.length),
+    closest: Math.max(...unsolved.map(inCategory)),
+  };
+};
+
+/** The game rules, built from the smaller hooks for each piece of state. */
 const usePuzzle = () => {
-  const [puzzle, setPuzzle] = useState<PuzzleMap | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [order, setOrder] = useState<Tile[]>([]);
+  const { puzzle, loadFailed } = usePuzzleData();
+  const tiles = useMemo(() => (puzzle ? toTiles(puzzle) : []), [puzzle]);
+  const { order, reshuffle } = useShuffledList(tiles);
+  const selection = useSelection<string>(PUZZLE_ROW_LENGTH);
+  const { message, show: showMessage } = useFlashMessage();
+
   const [solvedCategories, setSolvedCategories] = useState<string[]>([]);
   // Tiles removed from the board by a correct guess.
   const [solvedTileIds, setSolvedTileIds] = useState<Set<string>>(new Set());
-  const [selected, setSelected] = useState<string[]>([]);
   // True from a wrong guess until the selected tiles finish shaking or the
   // selection changes.
   const [isShaking, setIsShaking] = useState(false);
@@ -52,59 +58,12 @@ const usePuzzle = () => {
   const [previousGuesses, setPreviousGuesses] = useState<Set<string>>(
     new Set(),
   );
-  const [message, setMessage] = useState<{ id: number; text: string } | null>(
-    null,
-  );
-  const messageId = useRef(0);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const { locale } = DateTime.now();
-        const data = await getPuzzle(locale);
-        const categories =
-          data && !Array.isArray(data) ? Object.keys(data) : [];
-
-        if (categories.length === 0) {
-          setLoadFailed(true);
-          return;
-        }
-
-        setPuzzle(data);
-        setOrder(
-          shuffle(
-            categories.flatMap((category) =>
-              data[category].map((word: string, i: number) => ({
-                id: `${category}:${i}`,
-                word,
-              })),
-            ),
-          ),
-        );
-      } catch (err) {
-        console.error(err);
-        setLoadFailed(true);
-      }
-    };
-
-    fetchData();
-  }, []);
-
-  useEffect(() => {
-    if (!message) return;
-    const timeout = setTimeout(() => setMessage(null), MESSAGE_DURATION_MS);
-    return () => clearTimeout(timeout);
-  }, [message]);
-
-  const showMessage = (text: string) => {
-    messageId.current += 1;
-    setMessage({ id: messageId.current, text });
-  };
 
   const categories = useMemo(
     () => (puzzle ? Object.keys(puzzle) : []),
     [puzzle],
   );
+  const { selected } = selection;
 
   const status: GameStatus = loadFailed
     ? "ERROR"
@@ -140,39 +99,27 @@ const usePuzzle = () => {
       ? []
       : order.filter((tile) => !solvedTileIds.has(tile.id));
 
-  const selectedWords = selected.map(
-    (id) => order.find((tile) => tile.id === id)?.word ?? "",
-  );
-
   const toggleTile = (id: string) => {
     if (isOver) return;
     setIsShaking(false);
-
-    if (selected.includes(id)) {
-      setSelected(selected.filter((item) => item !== id));
-      return;
-    }
-
-    if (selected.length < PUZZLE_ROW_LENGTH) {
-      setSelected([...selected, id]);
-    }
+    selection.toggle(id);
   };
 
   const deselectAll = () => {
     setIsShaking(false);
-    setSelected([]);
+    selection.clear();
   };
 
   const stopShaking = () => setIsShaking(false);
 
-  const shuffleWords = useCallback(() => {
-    setOrder((current) => shuffle(current));
-  }, []);
-
   const submitGuess = () => {
     if (!puzzle || isOver || selected.length !== PUZZLE_ROW_LENGTH) return;
 
-    const key = guessKey(selectedWords);
+    const words = selected.map(
+      (id) => tiles.find((tile) => tile.id === id)?.word ?? "",
+    );
+
+    const key = guessKey(words);
     if (previousGuesses.has(key)) {
       showMessage("Already guessed");
       return;
@@ -180,30 +127,20 @@ const usePuzzle = () => {
     setPreviousGuesses(new Set(previousGuesses).add(key));
 
     const unsolved = categories.filter((c) => !solvedCategories.includes(c));
-    const match = unsolved.find((category) =>
-      selectedWords.every((word) => puzzle[category].includes(word)),
-    );
+    const { match, closest } = checkGuess(puzzle, unsolved, words);
 
     if (match) {
       setSolvedCategories([...solvedCategories, match]);
       setSolvedTileIds(new Set(Array.from(solvedTileIds).concat(selected)));
-      setSelected([]);
+      selection.clear();
       return;
     }
-
-    const closest = Math.max(
-      ...unsolved.map(
-        (category) =>
-          selectedWords.filter((word) => puzzle[category].includes(word))
-            .length,
-      ),
-    );
 
     const remaining = mistakesRemaining - 1;
     setMistakesRemaining(remaining);
 
     if (remaining === 0) {
-      setSelected([]);
+      selection.clear();
       return;
     }
 
@@ -223,7 +160,7 @@ const usePuzzle = () => {
     message,
     toggleTile,
     deselectAll,
-    shuffleWords,
+    shuffleWords: reshuffle,
     submitGuess,
   };
 };
