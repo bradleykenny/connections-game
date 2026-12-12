@@ -52,22 +52,23 @@
   --focus-ring: var(--color-1);
 
   /*
-   * Game roles. The theme has two palette colors, so the four difficulty
-   * tiers step from light to dark through palette and neutral tokens
-   * (easiest first). Word tiles use the field surface (neutral-3).
+   * Game roles. The four difficulty tiers (easiest first) are red, green,
+   * yellow and blue, muted and warmed to sit with the peach and warm-grey
+   * neutrals. Text on them is a fixed warm near-black so it stays readable
+   * in dark mode too. Word tiles use the field surface (neutral-3).
    */
   --tile: var(--neutral-3);
   --tile-hover: var(--neutral-4);
   --tile-selected: var(--neutral-9);
   --on-tile-selected: var(--neutral-1);
-  --group-1: var(--color-1-transparent);
-  --on-group-1: var(--neutral-10);
-  --group-2: var(--color-1);
-  --on-group-2: var(--on-primary);
-  --group-3: var(--neutral-5);
-  --on-group-3: var(--neutral-10);
-  --group-4: var(--color-2);
-  --on-group-4: var(--neutral-1);
+  --group-1: #e59a8c; /* dusty terracotta */
+  --on-group-1: #261f17;
+  --group-2: #b3c99b; /* sage */
+  --on-group-2: #261f17;
+  --group-3: #efcf7c; /* butter */
+  --on-group-3: #261f17;
+  --group-4: #9fbcd6; /* dusty blue */
+  --on-group-4: #261f17;
 
   /* Typography (Open Runde is loaded by next/font as --font-open-runde) */
   --font-ui: var(--font-open-runde), -apple-system, BlinkMacSystemFont,
@@ -143,9 +144,9 @@
   --icon-stroke-width: 2;
 }
 
-/* Dark keeps the light palette's peach (color-1) and brown (color-2) so the
- * wordmark, solved groups, favicon and share image all match; only the
- * neutrals flip. */
+/* Dark keeps the light palette's peach (color-1), brown (color-2) and group
+ * colours so the wordmark, solved groups, favicon and share image all match;
+ * only the neutrals flip. */
 .dark {
   --neutral-1: #000000;
   --neutral-1-transparent: #00000033;
@@ -170,7 +171,6 @@
 
   --on-primary: var(--neutral-2);
   --popup-surface: var(--neutral-2);
-  --on-group-4: var(--neutral-10);
 }
 
 @layer base {

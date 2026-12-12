@@ -58,15 +58,16 @@ You need Node.js 26 and a Supabase project with a `puzzles` table that has a `pu
 
 ## Scripts
 
-| Command                 | What it does                                                                                |
-| ----------------------- | ------------------------------------------------------------------------------------------- |
-| `npm run dev`           | Starts the dev server.                                                                      |
-| `npm run build`         | Makes a production build.                                                                   |
-| `npm start`             | Serves the production build.                                                                |
-| `npm run lint`          | Runs ESLint.                                                                                |
-| `npm test`              | Runs the tests once.                                                                        |
-| `npm run test:watch`    | Re-runs the tests as files change.                                                          |
-| `npm run test:coverage` | Runs the tests with a coverage report. The game-rule helpers in `utils/` must stay at 100%. |
+| Command                 | What it does                                                                                         |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| `npm run dev`           | Starts the dev server.                                                                               |
+| `npm run build`         | Makes a production build.                                                                            |
+| `npm start`             | Serves the production build.                                                                         |
+| `npm run lint`          | Runs ESLint.                                                                                         |
+| `npm test`              | Runs the tests once.                                                                                 |
+| `npm run test:watch`    | Re-runs the tests as files change.                                                                   |
+| `npm run test:coverage` | Runs the tests with a coverage report. The game-rule helpers in `utils/` must stay at 100%.          |
+| `npm run icons`         | Redraws the favicon, app icons and share image from the colours in `app/globals.css` (needs Chrome). |
 
 ## Project layout
 
@@ -76,6 +77,7 @@ app/                  Layout, page, theme tokens, fonts, favicon, share image an
 components/           The board, tiles, buttons, toast, confetti and wordmark
 config/               Game constants and generation prompts
 hooks/                usePuzzle (game rules) and the smaller hooks it's built from
+scripts/              generate-icons.mjs, behind `npm run icons`
 utils/                Pure helpers (with tests) and the Supabase clients
 ```
 
